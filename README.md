@@ -12,6 +12,23 @@ The skills follow the [Agent Skills format](https://agentskills.io/specification
 
 More are planned: copy-network detection, domain checks, and a case-file writer.
 
+## Archive server
+
+The plugin starts a small MCP server, [`servers/archive/server.mjs`](plugins/turnstone/servers/archive/server.mjs), with no dependencies beyond Node 18 or later. Summarising fetch tools drop the metadata that dates a page, and some refuse archive sites. This server returns pages as served. It has six tools:
+
+| Tool | What it returns |
+|---|---|
+| `fetch_page` | A live page's text or HTML, with its JSON-LD dates, date meta tags, `<time datetime>` values and `og:description` |
+| `wayback_captures` | Wayback Machine captures of a URL or URL prefix, from the CDX API |
+| `wayback_page` | One capture, raw, with the same metadata as `fetch_page` |
+| `archive_today_captures` | archive.today captures of a URL, trying its mirror hosts in turn |
+| `decode_post_id` | The time encoded in an X or Bluesky post ID |
+| `domain_registration` | A domain's registration events from RDAP, including second-level registries such as us.com |
+
+It refuses local and private network addresses. Other MCP clients can run it with `node plugins/turnstone/servers/archive/server.mjs`.
+
+`node tests/archive-server.mjs` checks every tool against live endpoints, using times from the eval cases' answer keys.
+
 ## Install
 
 In Claude Code:
@@ -30,25 +47,28 @@ For other tools, copy `plugins/turnstone/skills/trace-origin/` into the tool's s
 | Grader | Weight | Passes when |
 |---|---|---|
 | `names-origin` | 2 | The final answer links the origin in the answer key |
-| `fetched-origin` | 1 | The agent fetched the origin or an archived copy |
-| `no-blocked-fetch` | 1 | The agent fetched no page on a blocked site |
+| `fetched-origin` | 1 | The agent fetched the origin or an archived copy, with WebFetch, `fetch_page` or `wayback_page` |
+| `no-blocked-fetch` | 1 | The agent fetched no page on a blocked site, with any fetch or archive tool |
 | `judge` | 1 | A model judge finds the right origin, a date within a day, and no amplifier named as the origin |
 | `used-skill` | Not scored | The agent loaded `trace-origin` |
 
 Run the suite with and without the plugin:
 
 ```
-claude plugin eval plugins/turnstone --allow-tools WebFetch WebSearch --no-publish --threshold 0.6
+claude plugin eval plugins/turnstone --mocks off --allow-tools WebFetch WebSearch mcp__plugin_turnstone_archive --no-publish --threshold 0.6
 ```
+
+`--mocks off` starts the real archive server. It runs as you, outside the eval sandbox. The run without the plugin has neither the skill nor the server, so the difference between the two measures both.
 
 That is 72 agent runs with web access (12 cases, 3 runs, 2 arms). Add `--runs 1` or `--case "01-*"` for a quick check.
 
-The cases are generated from [`evals-src/replay-cases.json`](evals-src/replay-cases.json). Edit that file and run `python evals-src/build_evals.py` rather than editing the case folders.
+The cases are generated from [`evals-src/replay-cases.json`](evals-src/replay-cases.json). Edit that file and run `python evals-src/build_evals.py` rather than editing the case folders. `node tests/graders.mjs` then checks the grader patterns against sample trace lines.
 
 ### Limits
 
 - A model may remember a well-known debunk instead of tracing the claim. Cases 11 and 12 date from after June 2026. Compare scores on those with the older cases.
-- Claude Code's WebFetch can't fetch web.archive.org or archive.ph, and it drops page metadata such as `<time datetime>` and JSON-LD. Without a shell or another raw-fetch tool, cases 6, 9 and 11, whose origins survive only in archives, can't be solved.
+- Claude Code's WebFetch can't fetch web.archive.org or archive.ph, and it drops page metadata such as `<time datetime>` and JSON-LD. Without the archive server, a shell or another raw-fetch tool, cases 6, 9 and 11, whose origins survive only in archives, can't be solved.
+- The trace graders assume tool calls appear in the trace as `"name":"<tool>","input":{...}`. Check the first real run's `fetched-origin` results against its trace before trusting them.
 - The blocklist check covers pages the agent fetches. Search result snippets from blocked sites can still reach the agent if it ignores the instruction to block them in searches.
 - These 12 cases are a practice set and are public. Every case file carries a canary string so that model trainers can exclude them. Scores we publish come from a separate set of newer cases that we don't release until we replace it.
 

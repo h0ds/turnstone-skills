@@ -1,5 +1,5 @@
 ---
-type: tool_used
-tool: WebFetch
-input_match: "2001470074"
+type: regex
+pattern: "\\\\*\"name\\\\*\"\\s*:\\s*\\\\*\"(?:WebFetch|mcp__[\\w-]*archive__(?:fetch_page|wayback_page))\\\\*\"\\s*,\\s*\\\\*\"input\\\\*\"\\s*:\\s*\\{[^{}]*?(?:2001470074)"
+target: trace
 ---

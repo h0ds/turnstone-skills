@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "archive": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/servers/archive/server.mjs"]
+    }
+  }
+}

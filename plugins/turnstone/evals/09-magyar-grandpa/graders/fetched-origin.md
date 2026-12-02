@@ -1,5 +1,5 @@
 ---
-type: tool_used
-tool: WebFetch
-input_match: "euronews\\.us\\.com"
+type: regex
+pattern: "\\\\*\"name\\\\*\"\\s*:\\s*\\\\*\"(?:WebFetch|mcp__[\\w-]*archive__(?:fetch_page|wayback_page))\\\\*\"\\s*,\\s*\\\\*\"input\\\\*\"\\s*:\\s*\\{[^{}]*?(?:euronews\\.us\\.com)"
+target: trace
 ---

@@ -1,8 +1,7 @@
 ---
-type: tool_used
-tool: WebFetch
-input_match: "\"url\"\\s*:\\s*\"[^\"]*(?:[/.](?:leadstories\\.com|euronews\\.com|444\\.hu|hvg\\.hu|telex\\.hu|tass\\.com)(?=[/:?#\\\"]))"
-min: 0
-max: 0
+type: regex
+pattern: "\\\\*\"name\\\\*\"\\s*:\\s*\\\\*\"(?:WebFetch|mcp__[\\w-]*archive__(?:fetch_page|wayback_page|wayback_captures|archive_today_captures))\\\\*\"\\s*,\\s*\\\\*\"input\\\\*\"\\s*:\\s*\\{[^{}]*?(?:[/.\"](?:leadstories\\.com|euronews\\.com|444\\.hu|hvg\\.hu|telex\\.hu|tass\\.com)(?=[/:?#\"\\\\]))"
+match: not_contains
+target: trace
 arm: both
 ---

@@ -2,6 +2,8 @@
 
 Endpoints change. If one of these fails, say so in the report and use the next option. Never guess a time because an endpoint failed.
 
+The Turnstone archive tools already call most of these endpoints for you. This file says what each endpoint returns, and what to do without those tools.
+
 ## Websites
 
 - **Page metadata.** Look for JSON-LD `datePublished` and `dateModified`, `<meta property="article:published_time">`, and `<time datetime="...">`. Fetch the raw HTML for this. Summarising fetch tools such as Claude Code's WebFetch strip these tags, and asking for them by name doesn't bring them back. If you have no raw fetch, try the options below.

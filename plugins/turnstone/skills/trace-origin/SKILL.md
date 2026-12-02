@@ -25,6 +25,21 @@ Find the earliest public appearance of a claim, and show the chain from there to
 
    Don't use published fact-checks if the user asks for an independent trace. Their verdicts can still reach you through search summaries or a fact-checker's social media posts. Treat them as leads and never repeat them as findings.
 
+## Tools
+
+The Turnstone plugin includes an archive server with six tools. Use them when they are available:
+
+| Tool | Use it to |
+|---|---|
+| `fetch_page` | Read a live page as served, with its JSON-LD dates, date meta tags, `<time datetime>` values and `og:description` |
+| `wayback_captures` | List Wayback Machine captures of a URL or a URL prefix |
+| `wayback_page` | Read one Wayback capture raw, with the same metadata |
+| `archive_today_captures` | List archive.today captures of a URL |
+| `decode_post_id` | Turn an X or Bluesky post ID into a time |
+| `domain_registration` | Get a domain's registration date through RDAP |
+
+Without them, use whatever search and fetch tools you have, and `curl` from a shell for anything your fetch tool refuses or summarises. Step 5 says what to do if nothing can reach the archives.
+
 ## Method
 
 Work through these steps in order. Keep a running list of every appearance you find, with its URL, time and time source.

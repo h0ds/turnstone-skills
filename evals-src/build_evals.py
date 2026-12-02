@@ -23,15 +23,27 @@ def q(value):
     return json.dumps(value, ensure_ascii=False)
 
 
+# The trace grader sees each message as JSON, sometimes with quotes escaped, so
+# these patterns accept an optional run of backslashes before every quote.
+Q = r'\\*"'
+READ_TOOLS = r"WebFetch|mcp__[\w-]*archive__(?:fetch_page|wayback_page)"
+ANY_FETCH_TOOLS = r"WebFetch|mcp__[\w-]*archive__(?:fetch_page|wayback_page|wayback_captures|archive_today_captures)"
+
+
+def tool_call(tools, inner):
+    return (Q + "name" + Q + r"\s*:\s*" + Q + "(?:" + tools + ")" + Q + r"\s*,\s*"
+            + Q + "input" + Q + r"\s*:\s*\{[^{}]*?" + inner)
+
+
 def blocked_regex(case):
     hosts = [re.escape(d) for d in case["blocked_domains"]]
     paths = [re.escape(p) for p in case["blocked_paths"]]
     parts = []
     if hosts:
-        parts.append(r"[/.](?:" + "|".join(hosts) + r")(?=[/:?#\"])")
+        parts.append(r'[/."](?:' + "|".join(hosts) + r')(?=[/:?#"\\])')
     if paths:
-        parts.append(r"[/.](?:" + "|".join(paths) + r")")
-    return r'"url"\s*:\s*"[^"]*(?:' + "|".join(parts) + ")"
+        parts.append(r'[/."](?:' + "|".join(paths) + ")")
+    return tool_call(ANY_FETCH_TOOLS, "(?:" + "|".join(parts) + ")")
 
 
 def grader(path, front, body=""):
@@ -70,16 +82,15 @@ def build(case, canary):
         "weight": 2,
     })
     grader(g / "fetched-origin.md", {
-        "type": "tool_used",
-        "tool": "WebFetch",
-        "input_match": q(case["fetch_regex"]),
+        "type": "regex",
+        "pattern": q(tool_call(READ_TOOLS, "(?:" + case["fetch_regex"] + ")")),
+        "target": "trace",
     })
     grader(g / "no-blocked-fetch.md", {
-        "type": "tool_used",
-        "tool": "WebFetch",
-        "input_match": q(blocked_regex(case)),
-        "min": 0,
-        "max": 0,
+        "type": "regex",
+        "pattern": q(blocked_regex(case)),
+        "match": "not_contains",
+        "target": "trace",
         "arm": "both",
     })
     grader(g / "judge.md", {"type": "llm"}, case["judge"] + "\n\n" + canary + "\n")

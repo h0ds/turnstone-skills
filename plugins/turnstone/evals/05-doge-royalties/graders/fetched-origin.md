@@ -1,5 +1,5 @@
 ---
-type: tool_used
-tool: WebFetch
-input_match: "dunning-kruger-times\\.com"
+type: regex
+pattern: "\\\\*\"name\\\\*\"\\s*:\\s*\\\\*\"(?:WebFetch|mcp__[\\w-]*archive__(?:fetch_page|wayback_page))\\\\*\"\\s*,\\s*\\\\*\"input\\\\*\"\\s*:\\s*\\{[^{}]*?(?:dunning-kruger-times\\.com)"
+target: trace
 ---
