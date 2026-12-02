@@ -27,7 +27,7 @@ Find the earliest public appearance of a claim, and show the chain from there to
 
 ## Tools
 
-The Turnstone plugin includes an archive server with six tools. Use them when they are available:
+The Turnstone plugin includes an archive server with seven tools. Use them when they are available:
 
 | Tool | Use it to |
 |---|---|
@@ -37,6 +37,7 @@ The Turnstone plugin includes an archive server with six tools. Use them when th
 | `archive_today_captures` | List archive.today captures of a URL |
 | `decode_post_id` | Turn an X or Bluesky post ID into a time |
 | `domain_registration` | Get a domain's registration date through RDAP |
+| `compare_pages` | Measure how much wording 2 to 12 pages share, to tell copies of one text from separate reports |
 
 Without them, use whatever search and fetch tools you have, and `curl` from a shell for anything your fetch tool refuses or summarises. Step 5 says what to do if nothing can reach the archives.
 
@@ -60,7 +61,7 @@ Search for the distinctive phrases in quotes, in English and in the likely origi
 
 - Search with date limits when the tool supports them, and add the month and year to queries ("April 2023") when it doesn't.
 - Look for the version without the framing. Spreaders often add a motive, a figure or a villain that the origin lacked. Search for the core event without the added framing.
-- Look for copies with the same wording on sites you haven't heard of. Lookalike domains, which copy a real outlet's name and design on a new address, are a common origin.
+- Look for copies with the same wording on sites you haven't heard of. Lookalike domains, which copy a real outlet's name and design on a new address, are a common origin. When several pages carry the claim, compare them with `compare_pages`, or the `check-copies` skill if you have it, and date the earliest page in each group of copies.
 - If the claim names a source ("according to [outlet]", "studies show", "a leaked letter"), go to that source and check that it says this. An invented or mislabelled source is a finding. To show an outlet never published something, check its own search, a `site:` web search, its RSS feed, and a Wayback CDX query on its article path narrowed to a few days. Say which of these you could run. Report "no such story found" with that list, not "never published".
 - If the claim is a statistic, find the document that first published the number. For a company's or a charity's survey, this is often the publisher's own announcement (its newsroom, blog, Medium page or a wire release), days before the press covers it, and the report file itself may never have been archived. Then check whether later users changed the number (a figure for one country quoted as if it were for another, or a currency converted without saying so).
 

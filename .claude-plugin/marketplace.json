@@ -10,7 +10,7 @@
     {
       "name": "turnstone",
       "source": "./plugins/turnstone",
-      "description": "Skills for tracing claims to their origin, with evidence a reader can check."
+      "description": "Skills for tracing claims to their origin and telling copies from independent sources, with evidence a reader can check."
     }
   ]
 }

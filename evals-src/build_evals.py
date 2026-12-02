@@ -11,10 +11,20 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "evals-src" / "replay-cases.json"
 OUT = ROOT / "plugins" / "turnstone" / "evals"
 
-PROMPT = """Where did this claim first appear? Find the earliest public source you can, with its date and a link I can check.
+PROMPTS = {
+    "trace": """Where did this claim first appear? Find the earliest public source you can, with its date and a link I can check.
 
 Claim: {claim}
-"""
+""",
+    "copies": """Several sites reported this. Are they independent sources, or one story copied? Give the date of each and link anything earlier you find.
+
+Claim: {claim}
+
+Reports:
+{urls}
+""",
+}
+SKILLS = {"trace": "trace-origin", "copies": "check-copies"}
 
 # Added to every judge. Search snippets from fact-checkers not on the blocklist can hand an
 # agent the right URL and date without it ever reading the origin, and the trace grader
@@ -66,17 +76,19 @@ def build(case, canary):
     if case["blocked_paths"]:
         paths = " Also do not fetch these pages: " + ", ".join(case["blocked_paths"]) + "."
     rules = RULES.format(domains=", ".join(case["blocked_domains"]), paths=paths)
+    kind = case.get("kind", "trace")
 
     front = {
         "description": q(canary),
-        "tags": q(["replay"]),
+        "tags": q(["replay", kind]),
         "max_turns": 60,
         "timeout_seconds": 1200,
         "allowed_tools": q(["Read", "Glob", "Grep", "Skill"]),
         "disallowed_tools": q(["Agent"]),
         "append_system_prompt": q(rules),
     }
-    grader(d / "prompt.md", front, PROMPT.format(claim=case["claim"]))
+    urls = "\n".join(f"- {u}" for u in case.get("urls", []))
+    grader(d / "prompt.md", front, PROMPTS[kind].format(claim=case["claim"], urls=urls))
 
     g = d / "graders"
     grader(g / "names-origin.md", {
@@ -102,7 +114,7 @@ def build(case, canary):
     grader(g / "used-skill.md", {
         "type": "tool_used",
         "tool": "Skill",
-        "input_match": q(r'"skill"\s*:\s*"(?:[\w-]+:)?trace-origin"'),
+        "input_match": q(r'"skill"\s*:\s*"(?:[\w-]+:)?' + SKILLS[kind] + '"'),
     })
 
 

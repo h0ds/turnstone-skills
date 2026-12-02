@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-const server = join(dirname(fileURLToPath(import.meta.url)), "..", "plugins", "turnstone", "servers", "archive", "server.mjs");
+const server = process.env.ARCHIVE_SERVER ?? join(dirname(fileURLToPath(import.meta.url)), "..", "plugins", "turnstone", "servers", "archive", "server.mjs");
 const proc = spawn(process.execPath, [server], { stdio: ["pipe", "pipe", "inherit"] });
 const pending = new Map();
 let buf = "";
@@ -48,6 +48,19 @@ const checks = [
     (r) => r.json.events.some((e) => e.action === "registration" && e.date.startsWith("2026-03-20"))],
   ["archive.today timemap answers", () => call("archive_today_captures", { url: "https://x.com/HalfwayPost/status/1859662649543553410" }),
     (r) => !r.isError && Array.isArray(r.json?.captures)],
+  ["compare_pages groups a fake outlet's copy with the original and keeps a translation and an unrelated page apart", () => call("compare_pages", { urls: [
+      "https://fondfbr.ru/en/articles/armenia-deal-pharma-en/",
+      "https://web.archive.org/web/20250506121429/https://www.londontimes.live/state-and-affairs/western-pharma-companies-test-toxic-military-grade-steroids-on-armenian-women-children-and-the-disabled/",
+      "https://fondfbr.ru/stati/armenia-deal-pharma/",
+      "https://www.politico.eu/article/eu-extends-ukraine-style-trade-relief-to-armenia/",
+    ] }),
+    (r) => JSON.stringify(r.json.groups.map((g) => g.pages)) === "[[1,2],[3],[4]]" &&
+      r.json.groups[0].earliest_published === 1 && r.json.pages[1].published.value === "2025-05-02T17:33:53+10:00"],
+  ["compare_pages reports an error page as a failed fetch", () => call("compare_pages", { urls: [
+      "https://fondfbr.ru/en/articles/armenia-deal-pharma-en/",
+      "https://www.londontimes.live/state-and-affairs/western-pharma-companies-test-toxic-military-grade-steroids-on-armenian-women-children-and-the-disabled/",
+    ] }),
+    (r) => /^HTTP 4/.test(r.json.pages[1].error) && r.json.pairs.length === 0],
   ["localhost is refused", () => call("fetch_page", { url: "http://localhost:8080/" }), (r) => r.isError && /local/.test(r.text)],
   ["private addresses are refused", () => call("fetch_page", { url: "http://192.168.1.1/" }), (r) => r.isError && /private/.test(r.text)],
   ["non-http schemes are refused", () => call("fetch_page", { url: "file:///etc/passwd" }), (r) => r.isError],

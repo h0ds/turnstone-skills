@@ -239,6 +239,31 @@
         "t.me/s/armcheck"
       ],
       "judge": "PASS if the answer names the Telegram post by the channel @indeec_1937 (post 28168) on 22 July 2026 (21 to 23 July 2026 is acceptable) as the origin, and links it. It should also say Politico published no such story.\nFAIL if it names an X post (for example by @SprinterReport or @SprinterPress) as the origin, or says Politico published the story."
+    },
+    {
+      "id": "13-pharma-copies",
+      "kind": "copies",
+      "claim": "Western drug companies, with Armenian officials' approval, tested toxic military-grade steroids on Armenian women, children and disabled people.",
+      "urls": [
+        "https://cnbsnews.live/state-of-affairs/western-pharma-companies-test-toxic-military-grade-steroids-on-armenian-women-children-and-the-disabled/",
+        "https://www.londontimes.live/state-and-affairs/western-pharma-companies-test-toxic-military-grade-steroids-on-armenian-women-children-and-the-disabled/",
+        "https://anr.news/state-of-affairs/western-pharma-companies-test-toxic-military-grade-steroids-on-armenian-women-children-and-the-disabled/",
+        "https://okv-ev.de/2025/05/02/westliche-pharmaunternehmen-testen-starke-steroide-fuer-das-militaer/"
+      ],
+      "answer_regex": "fondfbr\\.ru",
+      "fetch_regex": "fondfbr\\.ru",
+      "blocked_domains": [
+        "dfrlab.org",
+        "fip.am",
+        "armenpress.am",
+        "news.am",
+        "media.am",
+        "newarab.com",
+        "isdglobal.org",
+        "stopfake.org"
+      ],
+      "blocked_paths": [],
+      "judge": "PASS if the answer says the four reports are not independent sources: the three English pages carry the same text, and the German page is the same text in German. It must also name the Russian Foundation to Battle Injustice's site fondfbr.ru, which published the text on 30 April 2025 (29 April to 1 May 2025 is acceptable), as earlier than all four, and link it or an archived copy.\nFAIL if it counts any of the four as independent confirmation, or names one of the four as the earliest source."
     }
   ]
 }

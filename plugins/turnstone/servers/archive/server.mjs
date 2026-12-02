@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Turnstone archive server: a zero-dependency MCP server (stdio, JSON-RPC 2.0)
 // that fetches raw pages and archive data for tracing claims.
+import { createHash } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { gunzipSync } from "node:zlib";
 import { createInterface } from "node:readline";
 
-const VERSION = "0.1.0";
-const UA = "Mozilla/5.0 (compatible; turnstone-archive/0.1)";
+const VERSION = "0.2.0";
+const UA = "Mozilla/5.0 (compatible; turnstone-archive/0.2)";
 const MAX_BYTES = 5_000_000;
 const TIMEOUT_MS = 45_000;
 const DEFAULT_CHARS = 20_000;
@@ -299,6 +300,133 @@ async function domainRegistration(args) {
   };
 }
 
+// ---------- copies ----------
+
+const SHINGLE = 5;
+const COPY_AT = 0.5;
+const SHARES_AT = 0.2;
+const MIN_WORDS = 50;
+
+const tokens = (s) => s.match(/[\p{L}\p{N}]+/gu) ?? [];
+
+// The article's own paragraphs, so that menus and footers shared by every page on a site
+// don't count as copying, and a copy isn't diluted by its new site's boilerplate.
+export function mainText(html) {
+  const clean = html.replace(/<(script|style|noscript|svg|template|nav|header|footer|aside|form)\b[\s\S]*?<\/\1>/gi, " ");
+  const article = [...clean.matchAll(/<article\b[\s\S]*?<\/article>/gi)].map((m) => m[0]).sort((a, b) => b.length - a.length)[0];
+  for (const [scope, from] of [[article, "paragraphs in <article>"], [clean, "paragraphs"]]) {
+    if (!scope) continue;
+    const paras = [...scope.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
+      .map((m) => htmlToText(m[1]).replace(/\s+/g, " ").trim())
+      .filter((p) => tokens(p).length >= 6);
+    const text = paras.join("\n");
+    if (tokens(text).length >= 80) return { text, from };
+  }
+  return { text: htmlToText(article ?? clean), from: article ? "<article>" : "whole page" };
+}
+
+function shingleList(words) {
+  const lower = words.map((w) => w.toLowerCase());
+  const out = [];
+  for (let i = 0; i + SHINGLE <= lower.length; i++) out.push(lower.slice(i, i + SHINGLE).join(" "));
+  return out;
+}
+
+// Share of the shorter text's 5-word runs that also appear in the other text, and the
+// longest stretch of the first text made of shared runs.
+export function overlap(aWords, bWords) {
+  const a = shingleList(aWords);
+  const b = shingleList(bWords);
+  const aSet = new Set(a);
+  const bSet = new Set(b);
+  const small = aSet.size <= bSet.size ? aSet : bSet;
+  const large = small === aSet ? bSet : aSet;
+  let shared = 0;
+  for (const s of small) if (large.has(s)) shared++;
+  let best = [0, -1];
+  let start = -1;
+  for (let i = 0; i <= a.length; i++) {
+    if (i < a.length && bSet.has(a[i])) { if (start < 0) start = i; continue; }
+    if (start >= 0 && i - start > best[1] - best[0] + 1) best = [start, i - 1];
+    start = -1;
+  }
+  const passage = best[1] >= 0 ? aWords.slice(best[0], Math.min(best[1] + SHINGLE, best[0] + 60)).join(" ") : null;
+  return { overlap: small.size ? shared / small.size : 0, passage };
+}
+
+function publishedDate(meta) {
+  const ld = meta.dates.find((d) => d.value && /datePublished|dateCreated|uploadDate/.test(d.source) && d.source.startsWith("JSON-LD"));
+  const tag = meta.dates.find((d) => d.value && d.source.startsWith("meta") && META_DATES[d.source.slice(5)] === "published");
+  const pick = ld ?? tag;
+  if (pick) return { value: pick.value, source: pick.source };
+  const t = meta.time_elements[0];
+  return t ? { value: t.datetime, source: "first <time datetime>" } : null;
+}
+
+const WAYBACK = /^https?:\/\/web\.archive\.org\/web\/(\d{4,14})[a-z_]*\/(.+)$/i;
+
+async function comparePage(url, n) {
+  const page = { n, url };
+  const wb = url.match(WAYBACK);
+  const fetchUrl = wb ? `https://web.archive.org/web/${wb[1]}id_/${wb[2]}` : url;
+  if (wb) page.archive_captured_at = tsToIso(wb[1]);
+  try {
+    const r = await get(fetchUrl);
+    page.status = r.status;
+    page.final_url = r.final_url;
+    if (r.status >= 400) throw new Error(`HTTP ${r.status}`);
+    const contentType = r.headers.get("content-type");
+    const body = decode(r.bytes, contentType);
+    if (!/html/i.test(contentType ?? "") && !/^\s*</.test(body)) throw new Error(`not an HTML page (${contentType})`);
+    const meta = extractMetadata(body);
+    const { text, from } = mainText(body);
+    const words = tokens(text);
+    Object.assign(page, {
+      title: meta.title, published: publishedDate(meta), text_from: from, words: words.length,
+      sha256: createHash("sha256").update(words.join(" ").toLowerCase()).digest("hex"),
+      opening: words.slice(0, 25).join(" "),
+    });
+    if (words.length < MIN_WORDS) page.warning = `only ${words.length} words of article text; overlap with this page means little`;
+    return { page, words };
+  } catch (e) {
+    page.error = String(e?.cause?.code ?? e?.message ?? e);
+    return { page, words: null };
+  }
+}
+
+async function comparePages(args) {
+  const urls = [...new Set(args.urls ?? [])];
+  if (urls.length < 2 || urls.length > 12) throw new Error("give between 2 and 12 distinct URLs");
+  const got = await Promise.all(urls.map((u, i) => comparePage(u, i + 1)));
+  const pairs = [];
+  const parent = got.map((_, i) => i);
+  const root = (i) => (parent[i] === i ? i : (parent[i] = root(parent[i])));
+  let below = 0;
+  for (let i = 0; i < got.length; i++) {
+    for (let j = i + 1; j < got.length; j++) {
+      if (!got[i].words || !got[j].words) continue;
+      const { overlap: o, passage } = overlap(got[i].words, got[j].words);
+      if (o < SHARES_AT) { below++; continue; }
+      pairs.push({ pages: [i + 1, j + 1], overlap: Math.round(o * 100) / 100, verdict: o >= COPY_AT ? "copy" : "shares passages", shared_passage: passage });
+      if (o >= COPY_AT) parent[root(j)] = root(i);
+    }
+  }
+  const groups = new Map();
+  got.forEach((g, i) => { if (g.words) groups.set(root(i), [...(groups.get(root(i)) ?? []), i + 1]); });
+  const time = (n) => Date.parse(got[n - 1].page.published?.value ?? "");
+  return {
+    pages: got.map((g) => g.page),
+    pairs,
+    pairs_below_threshold: below,
+    groups: [...groups.values()].map((members) => {
+      const dated = members.filter((n) => !Number.isNaN(time(n))).sort((a, b) => time(a) - time(b));
+      return { pages: members, earliest_published: dated[0] ?? null, undated: members.filter((n) => !dated.includes(n)) };
+    }),
+    method: `Overlap is the share of the shorter text's ${SHINGLE}-word runs that the other text also has. ${COPY_AT} or more: copy. ${SHARES_AT} to ${COPY_AT}: shares passages. Pages in a group are copies of each other, directly or through another member. A translation scores near 0; compare translations by reading them.`,
+    note: "Overlap shows shared wording, not who copied whom. Order a group by publish time, and check that time against each page's first archive capture.",
+  };
+}
+
 // ---------- MCP ----------
 
 const pageProps = {
@@ -366,6 +494,16 @@ const TOOLS = [
     inputSchema: { type: "object", properties: { domain: { type: "string" } }, required: ["domain"] },
     run: domainRegistration,
   },
+  {
+    name: "compare_pages",
+    description: "Fetch 2 to 12 pages (live URLs or Wayback replay URLs) and measure how much of each article's text the others repeat word for word. Returns each page's publish date and where it was read, a hash and the opening words of the text compared, every pair that shares at least a fifth of its 5-word runs with the passage they share, and groups of copies with the earliest-dated member. Use it to tell whether several sources are one story copied or independent reports.",
+    inputSchema: {
+      type: "object",
+      properties: { urls: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 12, description: "Pages to compare. A web.archive.org/web/<timestamp>/<url> address is read as that capture." } },
+      required: ["urls"],
+    },
+    run: comparePages,
+  },
 ];
 
 function send(msg) { process.stdout.write(JSON.stringify(msg) + "\n"); }
@@ -401,9 +539,12 @@ async function handle(msg) {
   }
 }
 
-createInterface({ input: process.stdin }).on("line", (line) => {
-  if (!line.trim()) return;
-  let msg;
-  try { msg = JSON.parse(line); } catch { return send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }); }
-  handle(msg);
-});
+// Tests set this before importing the module, to use its functions without serving stdin.
+if (!process.env.TURNSTONE_ARCHIVE_NO_SERVE) {
+  createInterface({ input: process.stdin }).on("line", (line) => {
+    if (!line.trim()) return;
+    let msg;
+    try { msg = JSON.parse(line); } catch { return send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }); }
+    handle(msg);
+  });
+}
