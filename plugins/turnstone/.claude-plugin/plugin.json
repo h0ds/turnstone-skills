@@ -1,0 +1,8 @@
+{
+  "name": "turnstone",
+  "version": "0.1.0",
+  "description": "Skills for tracing claims to their origin, with evidence a reader can check.",
+  "author": { "name": "Turnstone" },
+  "license": "MIT",
+  "keywords": ["fact-checking", "osint", "journalism", "provenance", "verification"]
+}

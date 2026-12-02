@@ -1,0 +1,16 @@
+{
+  "name": "turnstone",
+  "owner": {
+    "name": "Turnstone"
+  },
+  "metadata": {
+    "description": "Open skills for tracing claims to their origin, from the Turnstone investigations desk."
+  },
+  "plugins": [
+    {
+      "name": "turnstone",
+      "source": "./plugins/turnstone",
+      "description": "Skills for tracing claims to their origin, with evidence a reader can check."
+    }
+  ]
+}
