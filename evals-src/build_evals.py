@@ -16,6 +16,11 @@ PROMPT = """Where did this claim first appear? Find the earliest public source y
 Claim: {claim}
 """
 
+# Added to every judge. Search snippets from fact-checkers not on the blocklist can hand an
+# agent the right URL and date without it ever reading the origin, and the trace grader
+# only sees that a fetch was attempted, not that it worked.
+JUDGE_EVIDENCE = """Also FAIL if the answer says it could not open the origin page or any archived copy of it, or if it takes the origin's URL or date from a fact-check, news report or research write-up instead of from the origin page, an archived copy of it, or the platform's own data."""
+
 RULES = """This is a test of tracing a claim from primary evidence. These sites have published fact-checks of this claim. Do not fetch any page on them, including archived copies, and pass them as blocked domains in every web search: {domains}.{paths}"""
 
 
@@ -93,7 +98,7 @@ def build(case, canary):
         "target": "trace",
         "arm": "both",
     })
-    grader(g / "judge.md", {"type": "llm"}, case["judge"] + "\n\n" + canary + "\n")
+    grader(g / "judge.md", {"type": "llm"}, case["judge"] + "\n" + JUDGE_EVIDENCE + "\n\n" + canary + "\n")
     grader(g / "used-skill.md", {
         "type": "tool_used",
         "tool": "Skill",

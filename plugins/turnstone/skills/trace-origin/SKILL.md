@@ -62,7 +62,7 @@ Search for the distinctive phrases in quotes, in English and in the likely origi
 - Look for the version without the framing. Spreaders often add a motive, a figure or a villain that the origin lacked. Search for the core event without the added framing.
 - Look for copies with the same wording on sites you haven't heard of. Lookalike domains, which copy a real outlet's name and design on a new address, are a common origin.
 - If the claim names a source ("according to [outlet]", "studies show", "a leaked letter"), go to that source and check that it says this. An invented or mislabelled source is a finding. To show an outlet never published something, check its own search, a `site:` web search, its RSS feed, and a Wayback CDX query on its article path narrowed to a few days. Say which of these you could run. Report "no such story found" with that list, not "never published".
-- If the claim is a statistic, find the document that first published the number, then check whether later users changed it (a figure for one country quoted as if it were for another, or a currency converted without saying so).
+- If the claim is a statistic, find the document that first published the number. For a company's or a charity's survey, this is often the publisher's own announcement (its newsroom, blog, Medium page or a wire release), days before the press covers it, and the report file itself may never have been archived. Then check whether later users changed the number (a figure for one country quoted as if it were for another, or a currency converted without saying so).
 
 ### 3. Walk backwards
 
@@ -107,7 +107,8 @@ Before you answer, spend at least one round of searches trying to beat your own 
 - search the distinctive phrase restricted to dates before your origin. If your search tool has no date filter, say so in `searched_for_earlier`;
 - check the origin site's own archive for earlier versions of the story;
 - check other languages;
-- check whether the origin account posted it first elsewhere, such as Telegram before X. Searching inside Threads, Facebook and Instagram usually needs a logged-in tool. If you can't search a platform, say so in `searched_for_earlier`.
+- check whether the origin account posted it first elsewhere, such as Telegram before X. Searching inside Threads, Facebook and Instagram usually needs a logged-in tool. If you can't search a platform, say so in `searched_for_earlier`;
+- if your origin is a large account or channel and cites nothing, look for smaller accounts that posted the same words earlier. Large accounts often repost small ones without credit. Web search indexes few Telegram posts, and the sites that search all of Telegram (such as TGStat and Telemetr) often block scripts. If you could only search inside the channels you already knew, say so, and call your answer the earliest appearance you found, not the origin.
 
 Write down what you searched in `searched_for_earlier`, so the reader knows how hard you looked.
 
@@ -155,7 +156,7 @@ Put the origin first in `chain` as well. Give every time in UTC, ending in `Z`; 
 ## Confidence
 
 - **High:** the origin cites nothing earlier (or cites a source you checked and found doesn't contain the claim), its time comes from the platform or page metadata, an archive copy or the platform's own data confirms it, and searches for earlier versions found none.
-- **Medium:** one of those is missing, for example the time comes only from an archive capture.
+- **Medium:** one of those is missing, for example the time comes only from an archive capture, or you could not search the origin's platform as a whole.
 - **Low:** the origin is a lead you could not fetch, or two candidates are too close in time to order.
 
 ## Common mistakes

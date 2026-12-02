@@ -45,7 +45,13 @@ const checks = [
   ]],
   ["01-obama-kenya", "no-blocked-fetch", [
     [call("WebFetch", { url: "https://www.standardmedia.co.ke/national/article/2001471022/x", prompt: "p" }), true],
+    [call("WebFetch", { url: "https://www.standardmedia.co.ke/the-standard/article/2001471022/x", prompt: "p" }), true],
     [call("WebFetch", { url: "https://www.standardmedia.co.ke/national/article/2001470074/x", prompt: "p" }), false],
+  ]],
+  ["01-obama-kenya", "names-origin", [
+    ["https://standardmedia.co.ke/the-standard/article/2001470074/president-obama-to-relocate-to-kenya-in-june", true],
+    ["https://www.standardmedia.co.ke/national/article/2001470074/x", true],
+    ["https://www.standardmedia.co.ke/national/article/2001471022/x", false],
   ]],
   ["04-greene-supermajority", "names-origin", [
     ["Origin: https://x.com/HalfwayPost/status/1859662649543553410", true],

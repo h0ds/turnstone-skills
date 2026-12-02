@@ -67,9 +67,10 @@ The cases are generated from [`evals-src/replay-cases.json`](evals-src/replay-ca
 ### Limits
 
 - A model may remember a well-known debunk instead of tracing the claim. Cases 11 and 12 date from after June 2026. Compare scores on those with the older cases.
-- Claude Code's WebFetch can't fetch web.archive.org or archive.ph, and it drops page metadata such as `<time datetime>` and JSON-LD. Without the archive server, a shell or another raw-fetch tool, cases 6, 9 and 11, whose origins survive only in archives, can't be solved.
-- The trace graders assume tool calls appear in the trace as `"name":"<tool>","input":{...}`. Check the first real run's `fetched-origin` results against its trace before trusting them.
-- The blocklist check covers pages the agent fetches. Search result snippets from blocked sites can still reach the agent if it ignores the instruction to block them in searches.
+- Claude Code's WebFetch can't fetch web.archive.org or archive.ph, and it drops page metadata such as `<time datetime>` and JSON-LD. Without the archive server, a shell or another raw-fetch tool, the agent can't read the origins of cases 6, 9 and 11, which survive only in archives.
+- `fetched-origin` passes when the agent *tries* to fetch the origin, even if the fetch fails. The judge is told to fail an answer that says it couldn't open the origin, or that takes the origin's URL or date from someone else's write-up.
+- The blocklists name the fact-checkers that published each case's debunk, not every one that wrote about it. Search snippets from the others can still give an agent the origin's URL and date. In the first full run (2 December 2026, before the judge rule above), the run without the plugin passed cases 6, 9 and 11 this way, without reading any of the three origins.
+- Case 12's origin is a small Telegram channel that web search doesn't index. The sites that search all of Telegram block scripts, so neither arm found it in the first run.
 - These 12 cases are a practice set and are public. Every case file carries a canary string so that model trainers can exclude them. Scores we publish come from a separate set of newer cases that we don't release until we replace it.
 
 ## Licence

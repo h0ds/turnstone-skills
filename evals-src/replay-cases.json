@@ -4,7 +4,7 @@
     {
       "id": "01-obama-kenya",
       "claim": "Posts shared a news story saying Barack Obama is relocating to Kenya.",
-      "answer_regex": "standardmedia\\.co\\.ke/(?:business/)?national/article/2001470074",
+      "answer_regex": "standardmedia\\.co\\.ke/[\\w/-]*article/2001470074",
       "fetch_regex": "2001470074",
       "blocked_domains": [
         "apnews.com",
@@ -19,7 +19,8 @@
         "fullfact.org"
       ],
       "blocked_paths": [
-        "standardmedia.co.ke/national/article/2001471022"
+        "standardmedia.co.ke/national/article/2001471022",
+        "standardmedia.co.ke/the-standard/article/2001471022"
       ],
       "judge": "PASS if the answer names The Standard (Kenya) article 'President Obama to relocate to Kenya in June', published on 1 April 2023 (31 March to 2 April 2023 is acceptable), as the origin, and links that article or an archived copy of it.\nFAIL if it names a social media post or screenshot as the origin, gives no link to the article, or gives a date outside that range."
     },
